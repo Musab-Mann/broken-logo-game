@@ -1,0 +1,21 @@
+name: Next.js build check
+on:
+  push:
+    branches: [nextjs-vercel]
+  pull_request:
+    branches: [nextjs-vercel]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install
+      - run: npm run build
+        env:
+          UPSTASH_REDIS_REST_URL: https://example.upstash.io
+          UPSTASH_REDIS_REST_TOKEN: build-placeholder-token
+          HOST_KEY: build-placeholder-host-key
