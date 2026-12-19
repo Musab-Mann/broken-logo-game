@@ -96,7 +96,7 @@ export default function Player() {
   const row = st?.board.find((r) => r.id === me?.id);
   useEffect(() => { rankRef.current = row?.rank ?? null; }, [row?.rank]);
   // new question: reset local selection, remember the rank we started this question with
-  useEffect(() => { setPending(null); setImgBad(false); setPrevRank(rankRef.current); }, [qi]);
+  useEffect(() => { setPending(null); setImgBad(false); setPrevRank(rankRef.current); if (st?.phase === 'lobby') setResult(null); }, [qi, st?.phase]);
   // preload the next picture during the reveal so it appears instantly
   useEffect(() => { if (st?.nextImageUrl) new Image().src = st.nextImageUrl; }, [st?.nextImageUrl]);
 
