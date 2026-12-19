@@ -24,7 +24,7 @@ export default function Admin() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="neon-text text-4xl font-black">Logo image preview</h1>
-          <p className="text-white/70">Folder: <code>public/logos</code>. Refreshes every 3 seconds. Replace a file and it updates here and in the game.</p>
+          <p className="text-white/70">Images are stored privately with the app and served only when the game allows them. This preview refreshes every 3 seconds.</p>
         </div>
         <div className={`rounded-xl px-4 py-2 text-xl font-bold ${ready === 20 ? 'bg-emerald-500/25 text-emerald-200' : 'bg-amber-500/25 text-amber-200'}`}>
           {ready} / 20 ready
