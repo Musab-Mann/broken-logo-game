@@ -10,7 +10,7 @@ const Player = dynamic(() => import('../src/Player'), { ssr: false });
 const Admin = dynamic(() => import('../src/Admin'), { ssr: false });
 
 export default function GameShell() {
-  const path = usePathname().replace(/\\/+$/, '');
+  const path = usePathname().replace(/\/+$/, '');
   if (path === '/host') return <Host />;
   if (path === '/admin') return <Admin />;
   return <Player />;
