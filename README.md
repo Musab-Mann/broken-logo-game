@@ -1,64 +1,47 @@
 # Broken Tech Logo Challenge
 
-Real-time multiplayer logo quiz. Node + Socket.IO server, React + TypeScript + Tailwind client.
-No database, no paid APIs. All game state is in memory, so run exactly **one** server instance.
+A multiplayer 20-question tech-logo quiz built with Next.js, React, TypeScript and Upstash Redis for Vercel.
 
-## What is new in this version
+## Deploy on Vercel
 
-- **Phones now show the broken logo** (plus the 4 answers, a 10 s countdown, instant green/red feedback, +100 and speed bonus, and live rank with up/down movement). Feedback stays private to each phone.
-- Full visual redesign for the projector and phones: glass cards, 3D logo stage, animated timer ring, sliding leaderboard, podium and confetti finale.
-- **Public deployment**: players can join from any network or mobile data. Host is protected by a host key.
-- Game logic, scoring, question order, answers and your 20 images are unchanged.
+1. Import this GitHub repository into Vercel.
+2. Select the `nextjs-vercel` branch (the original `main` branch remains the original app).
+3. Keep the detected Next.js framework settings and default build output.
+4. Add these environment variables in Vercel for Production, Preview and Development:
+   - `UPSTASH_REDIS_REST_URL` — from your Upstash Redis database's REST API section.
+   - `UPSTASH_REDIS_REST_TOKEN` — from the same section.
+   - `HOST_KEY` — create a long private password for the host screen.
+   - Optional `PUBLIC_URL` — only if you need to override the Vercel deployment URL.
+5. Deploy. Open `https://YOUR-APP.vercel.app/host`, enter your `HOST_KEY`, and show the QR code. Players scan it and join from their phones.
+6. Open `/admin` on the host device to preview the 20 protected logo images.
 
-## Run locally (Windows PowerShell)
+Never commit secrets or paste the Redis URL/token into chat. If you add environment variables after a deployment, redeploy so the new values are applied.
 
-```powershell
-npm install          # first time only
-npm run play         # builds the client, then starts the server
+## Routes
+
+- `/` — player join/game screen (players arrive with the QR session code).
+- `/host` — protected projector and game controls.
+- `/admin` — protected preview of all 20 logo assets.
+
+## Architecture
+
+- Next.js App Router and serverless route handlers.
+- Upstash Redis stores the session, players, questions, answers and scores.
+- HTTP polling replaces the original long-running Socket.IO server. Server timestamps drive the 10-second question and 5-second reveal phases, so no in-memory server timer is required.
+- Original logo image files are stored in `assets/logos`, not the public static directory. The image route only serves the active/revealed question (and the next image during reveal), or all images to a host authenticated with `HOST_KEY`.
+- Up to 150 players; 20 questions; correct answer = 100 points plus up to 50 speed points.
+
+## Local development
+
+Create a local `.env.local` with the same three required variables, then run:
+
+```bash
+npm install
+npm run dev
 ```
 
-Open **http://localhost:3000/host** on the laptop and scan the QR with phones on the same Wi-Fi.
-Allow Node.js through the Windows firewall on *Private* networks when asked.
-Check images at http://localhost:3000/admin. Replace any file in `public\logos` at any time.
+Open `http://localhost:3000/host`. A local HTTPS-capable setup is not required for the QR code when testing on localhost, but phones must be able to reach the host URL. For a true multi-device test, use the deployed HTTPS URL.
 
-## Deploy publicly (so phones on any network or mobile data can join)
+## Validation before an event
 
-Any host that runs Node and supports WebSockets works. Render's free plan is the simplest:
-
-1. Put this folder in a GitHub repository (the images in `public/logos` must be included).
-2. On https://render.com choose **New > Blueprint**, pick the repository. It reads `render.yaml`.
-   (Or **New > Web Service** with: Build `rm -f package-lock.json && npm install --include=dev && npm run build`, Start `npx tsx server/index.ts`, Health check `/healthz`.)
-3. In the service's **Environment** tab, copy the generated `HOST_KEY` (or set your own long password).
-4. When it is live, open `https://YOUR-APP.onrender.com/host`, enter the host key, and project that page.
-   The QR code automatically contains the public https address, so phones join from anywhere.
-
-Event-day tips:
-- Free Render services sleep after ~15 minutes idle and take up to a minute to wake. Open `/host` about 10 minutes before the event and check the QR code once. Paid plans do not sleep.
-- Keep a single instance. Do not enable autoscaling (game state lives in memory).
-- If you ever restart the server mid-event, the game resets; start a new session.
-- Other hosts (Railway, Fly.io, a VPS): build with `npm install --include=dev && npm run build`, start with `npx tsx server/index.ts`, set `HOST_KEY`. Optional `PUBLIC_URL=https://your-domain` forces the QR address.
-
-## Settings (environment variables)
-
-| Variable | Purpose |
-|---|---|
-| `HOST_KEY` | Host password. When set, host controls and `/admin` need it from any device. When not set, only the laptop itself can host (local mode). |
-| `PUBLIC_URL` | Force the address inside the QR code (normally detected automatically). |
-| `PORT` | Server port (default 3000; hosting platforms set it for you). |
-| `HOST_IP` | Local mode only: force the Wi-Fi address used in the QR code. |
-
-## Test
-
-With the server running locally, in a second PowerShell window:
-
-```powershell
-npm run simulate          # 70 bots play all 20 questions (about 5 minutes)
-npm run typecheck
-```
-
-For a public deployment, run `$env:URL="https://YOUR-APP.onrender.com"; $env:HOST_KEY="your-key"; npm run simulate` to load-test it.
-
-## Notes
-
-- Images 01 to 03 are named `...png.png` in your folder. They work as they are; the game matches files by their number prefix, so no renaming is needed.
-- Players can only download the picture of the current (and already played) question, never upcoming ones, so nobody can peek at answers from the network traffic.
+Test host sign-in, two or more separate player devices, all 20 questions, answer locking, speed scoring, pause/resume, restart, new session and reconnect behavior. A successful Vercel build alone does not prove a complete multiplayer event test; check Vercel Function logs and Upstash data if a test fails.
