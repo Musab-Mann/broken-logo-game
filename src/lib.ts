@@ -4,7 +4,7 @@ import type { GameState } from './types';
 
 type Handler=(value:any)=>void;
 const handlers=new Map<string,Set<Handler>>();
-let connected=false, timer:ReturnType<typeof setInterval>|null=null, token='', role:'host'|'player'='player', hostKey='';
+let connected=false, timer:ReturnType<typeof setInterval>|null=null, lastSession='', token='', role:'host'|'player'='player', hostKey='';
 let offset=0, currentState:GameState|null=null;
 const fire=(event:string,value?:any)=>handlers.get(event)?.forEach(fn=>fn(value));
 async function request(action:string,data:any={}){
@@ -18,6 +18,8 @@ async function poll(){
   const v=await r.json();
   if(!r.ok){if(v.code==='HOST_DENIED')fire('host:denied',{needKey:true,wrongKey:!!hostKey});return;}
   if(v.hostInfo)fire('host:info',v.hostInfo);
+  if(role==='player'&&lastSession&&v.session&&v.session!==lastSession){fire('session:ended');token='';sessionStorage.removeItem('btl_player_token');}
+  if(v.session)lastSession=v.session;
   if(v.state){offset=v.state.serverTime-Date.now();currentState=v.state;fire('state',v.state);}
   if(v.sessionEnded){fire('session:ended');}
   if(!connected){connected=true;fire('connect');}
@@ -26,7 +28,7 @@ async function poll(){
 export const socket={
  on(event:string,fn:Handler){if(!handlers.has(event))handlers.set(event,new Set());handlers.get(event)!.add(fn);return this;},
  off(event:string,fn:Handler){handlers.get(event)?.delete(fn);return this;},
- connect(){if(connected)return this; if(!timer)timer=setInterval(()=>void poll(),700);void poll();return this;},
+ connect(){if(connected)return this; if(!timer)timer=setInterval(()=>void poll(),1200);void poll();return this;},
  disconnect(){if(timer)clearInterval(timer);timer=null;if(connected){connected=false;fire('disconnect');}return this;},
  async emit(event:string,data?:any,ack?:(v:any)=>void){
   try{
