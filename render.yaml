@@ -1,0 +1,14 @@
+# One-click public deployment on Render (free plan works). See README, section "Deploy publicly".
+services:
+  - type: web
+    name: broken-tech-logo-challenge
+    runtime: node
+    plan: free
+    buildCommand: rm -f package-lock.json && npm install --include=dev && npm run build
+    startCommand: npx tsx server/index.ts
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: HOST_KEY        # your host password; Render generates one, read it in the dashboard (Environment tab)
+        generateValue: true
